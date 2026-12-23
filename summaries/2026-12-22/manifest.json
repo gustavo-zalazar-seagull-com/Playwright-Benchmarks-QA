@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-22",
-  "capturedAt": "2026-12-23T21:57:59.878Z",
+  "capturedAt": "2026-12-23T22:09:36.918Z",
   "images": [
     {
       "name": "Inventory",
       "filename": "inventory-2026-12-22.png",
       "width": 1440,
       "height": 1305,
-      "sha256": "643a1e9c01c3583c2703e215273b91313d6e31e6fa098eac50360fde1c95b65f"
+      "sha256": "95755cb10bc9ba5436038edc37840e4645990de8a0d7c8f4255d3fab1eec4183"
     },
     {
       "name": "Receiving",
       "filename": "receiving-2026-12-22.png",
       "width": 1440,
       "height": 1305,
-      "sha256": "d809d1e417a78012dff53d2e01d6a472b7d2bbbf673e532de30fc78483a6a112"
+      "sha256": "5b8483b657622aa1bc04ec43f45d2580423610d28af7babcd9be8275e5e0cd86"
     }
   ]
 }
