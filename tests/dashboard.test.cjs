@@ -2,6 +2,30 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { SHEETS, durationSeconds, mergeRecords, recordsForSheet } = require('../scripts/lib/benchmark-data.cjs');
 
+test('Teams test card is explicitly labeled and works without dashboard settings or network access', async () => {
+  const { execFileSync } = require('node:child_process');
+  const { testNotificationPayload, notifyTeams } = require('../scripts/notify-teams.cjs');
+  const payload = testNotificationPayload();
+  assert.equal(payload.type, 'message');
+  assert.equal(payload.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
+  const card = payload.attachments[0].content;
+  assert.equal(card.body[0].text, 'TEST: Benchmark notifications');
+  assert.match(card.body[2].text, /No benchmarks were run/);
+  assert.equal(card.actions, undefined);
+  const env = { ...process.env, BENCHMARK_TEAMS_ENABLED: 'false', TEAMS_WEBHOOK_URL: '', DASHBOARD_URL: '' };
+  const preview = execFileSync(process.execPath, ['scripts/notify-teams.cjs', '--test', '--dry-run'], { env, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(preview), payload);
+  const disabled = execFileSync(process.execPath, ['scripts/notify-teams.cjs', '--test'], { env, encoding: 'utf8' });
+  assert.match(disabled, /notifications are disabled/);
+  let calls = 0;
+  await notifyTeams(payload, { enabled: true, webhookUrl: 'https://test.logic.azure.com/workflow?sig=fake', fetchImpl: async (url, options) => {
+    calls += 1;
+    assert.deepEqual(JSON.parse(options.body), payload);
+    return { ok: true, status: 202 };
+  } });
+  assert.equal(calls, 1);
+});
+
 test('Teams link notification preserves site subpaths and posts once without leaking webhook errors', async () => {
   const { notificationPayload, notifyTeams } = require('../scripts/notify-teams.cjs');
   const settings = { pageUrl: 'https://example.github.io/benchmarks', date: '2026-12-22', measured: 12, expected: 18, conclusion: 'failure' };

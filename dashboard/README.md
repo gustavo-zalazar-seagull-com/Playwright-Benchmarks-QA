@@ -84,6 +84,16 @@ After committing/pushing these changes, run **Benchmark Dashboard** manually to 
 
 The success message reads "Benchmarks completed". Failed/cancelled runs explicitly state their conclusion; counts describe available dashboard measurements, not the number of tests that passed. Notification errors fail only the notification job, not the already completed deployment or benchmark. The sender makes one request and does not automatically retry. A `202` response means the workflow accepted the request, not that Teams delivery was confirmed: check the chat and flow run history. Rerunning a notification can create duplicates, so inspect the destination first.
 
+### Test the Webhook Only
+
+The Teams webhook template may configure authentication and the selected group chat automatically; its simplified setup screen does not necessarily show the full trigger/action settings.
+
+After storing the repository secret `TEAMS_WEBHOOK_URL`, open **Actions > Teams Webhook Test > Run workflow**, choose the default branch, check **Send one test message**, and run it once. The expected card starts with **TEST: Benchmark notifications**. This manual test does not require Pages, benchmark results, either enable variable, npm dependencies, or a tenant ID. It uses the same webhook sender as daily notifications and does not change the daily notification enable flags.
+
+If the GitHub job succeeds but nothing appears, open your Teams workflow's run history and inspect its posting action. Webhook acceptance alone does not prove chat delivery. A `401`/`403` response can indicate an authentication mismatch or invalid trigger URL; a URL validation error can indicate the wrong type of webhook. Do not share the URL when reporting errors, and check the chat before retrying to avoid duplicates.
+
+For a local preview only, `npm run teams:notify -- --test --dry-run` prints the test card without contacting Teams or requiring a secret.
+
 ### Local Summary Preview
 
 ```powershell

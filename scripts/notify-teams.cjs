@@ -1,5 +1,16 @@
 const { parseArgs } = require('node:util');
 
+function testNotificationPayload() {
+  return { type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', contentUrl: null, content: {
+    $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', type: 'AdaptiveCard', version: '1.2',
+    body: [
+      { type: 'TextBlock', weight: 'Bolder', text: 'TEST: Benchmark notifications', wrap: true },
+      { type: 'TextBlock', text: 'GitHub Actions reached this Teams chat through the configured webhook.', wrap: true },
+      { type: 'TextBlock', text: 'Connection test only. No benchmarks were run and no dashboard was published.', wrap: true },
+    ],
+  } }] };
+}
+
 function notificationPayload({ pageUrl, date, measured, expected, conclusion }) {
   const base = new URL(pageUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) throw new Error('Dashboard URL must be HTTPS without credentials, query parameters or fragments.');
@@ -43,12 +54,12 @@ async function notifyTeams(payload, { webhookUrl, enabled = false, fetchImpl = f
 }
 
 if (require.main === module) {
-  const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
+  const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false }, test: { type: 'boolean', default: false } } });
   if (!values['dry-run'] && process.env.BENCHMARK_TEAMS_ENABLED !== 'true') {
     console.log('Teams notifications are disabled.');
   } else {
     Promise.resolve().then(async () => {
-      const payload = notificationPayload({ pageUrl: process.env.DASHBOARD_URL, date: process.env.BENCHMARK_DATE,
+      const payload = values.test ? testNotificationPayload() : notificationPayload({ pageUrl: process.env.DASHBOARD_URL, date: process.env.BENCHMARK_DATE,
         measured: Number(process.env.BENCHMARK_MEASURED), expected: Number(process.env.BENCHMARK_EXPECTED), conclusion: process.env.BENCHMARK_CONCLUSION });
       if (values['dry-run']) { console.log(JSON.stringify(payload, null, 2)); return; }
       await notifyTeams(payload, { webhookUrl: process.env.TEAMS_WEBHOOK_URL, enabled: true });
@@ -57,4 +68,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { notificationPayload, notifyTeams };
+module.exports = { notificationPayload, testNotificationPayload, notifyTeams };
