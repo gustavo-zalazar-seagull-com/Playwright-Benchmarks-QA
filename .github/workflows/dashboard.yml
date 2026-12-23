@@ -1,0 +1,181 @@
+name: Benchmark Dashboard
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Falabella Benchmark]
+    types: [completed]
+
+concurrency:
+  group: benchmark-dashboard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      vars.BENCHMARK_PAGES_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == github.event.repository.default_branch &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      summary_date: ${{ steps.summary.outputs.date }}
+      measured: ${{ steps.summary.outputs.measured }}
+      expected: ${{ steps.summary.outputs.expected }}
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate data pipeline
+        run: npm run test:dashboard
+
+      - name: Build historical baseline
+        run: npm run dashboard:build
+
+      - name: Install browser for dashboard checks
+        run: npx playwright install chromium --with-deps
+
+      - name: Verify dashboard
+        run: npm run test:dashboard:ui
+
+      - name: Initialize persistent data branch
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const repository = { owner: context.repo.owner, repo: context.repo.repo };
+            try {
+              await github.rest.git.getRef({ ...repository, ref: 'heads/benchmark-data' });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              const tree = await github.rest.git.createTree({ ...repository, tree: [
+                { path: '.gitkeep', mode: '100644', type: 'blob', content: '' }
+              ] });
+              const commit = await github.rest.git.createCommit({ ...repository,
+                message: 'Initialize benchmark history archive', tree: tree.data.sha, parents: [] });
+              await github.rest.git.createRef({ ...repository, ref: 'refs/heads/benchmark-data', sha: commit.data.sha });
+            }
+
+      - name: Checkout persistent history
+        uses: actions/checkout@v5
+        with:
+          ref: benchmark-data
+          path: .dashboard-archive
+
+      - name: Download results from completed benchmark
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v5
+        with:
+          name: benchmark-data
+          path: incoming-benchmark-data
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Validate and archive completed run
+        if: github.event_name == 'workflow_run'
+        env:
+          EXPECTED_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/archive-runs.cjs incoming-benchmark-data .dashboard-archive/history
+
+      - name: Build dashboard with retained history
+        env:
+          DASHBOARD_ARCHIVE_DIR: .dashboard-archive/history
+        run: npm run dashboard:build
+
+      - name: Restore dated summary pages
+        run: |
+          mkdir -p dashboard-dist/summaries
+          if [ -d .dashboard-archive/summaries ]; then
+            cp -R .dashboard-archive/summaries/. dashboard-dist/summaries/
+          fi
+
+      - name: Generate daily summary and screenshots
+        id: summary
+        env:
+          SUMMARY_RUN_DIR: ${{ github.event_name == 'workflow_run' && 'incoming-benchmark-data' || '' }}
+          BENCHMARK_CONCLUSION: ${{ github.event.workflow_run.conclusion || 'snapshot' }}
+        run: npm run dashboard:summary
+
+      - name: Retain dated summary pages
+        run: |
+          mkdir -p .dashboard-archive/summaries
+          cp -R dashboard-dist/summaries/. .dashboard-archive/summaries/
+
+      - name: Persist new history
+        working-directory: .dashboard-archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p history
+          git add history summaries
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive daily benchmark results and summary'
+            git push origin HEAD:benchmark-data
+          fi
+
+      - name: Upload Pages site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dashboard-dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [build, deploy]
+    if: github.event_name == 'workflow_run' && vars.BENCHMARK_TEAMS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted notification code
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Send dashboard and summary links to Teams
+        env:
+          BENCHMARK_TEAMS_ENABLED: 'true'
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          DASHBOARD_URL: ${{ needs.deploy.outputs.page_url }}
+          BENCHMARK_DATE: ${{ needs.build.outputs.summary_date }}
+          BENCHMARK_MEASURED: ${{ needs.build.outputs.measured }}
+          BENCHMARK_EXPECTED: ${{ needs.build.outputs.expected }}
+          BENCHMARK_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: node scripts/notify-teams.cjs

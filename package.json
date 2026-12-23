@@ -7,14 +7,34 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:dashboard": "node --test tests/dashboard.test.cjs",
+    "dashboard:import": "node scripts/import-workbook.cjs",
+    "dashboard:build": "node scripts/build-dashboard.cjs",
+    "dashboard:serve": "node scripts/serve-dashboard.cjs",
+    "dashboard:capture": "node scripts/capture-dashboard.cjs",
+    "dashboard:summary": "node scripts/daily-summary.cjs",
+    "teams:prepare": "node scripts/teams-message.cjs",
+    "teams:notify": "node scripts/notify-teams.cjs",
+    "test:dashboard:ui": "playwright test --config=dashboard/playwright.config.cjs"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@playwright/test": "^1.60.0",
+    "chart.js": "^4.6.3",
+    "exceljs": "^4.4.0",
+    "lucide": "^1.95.0",
     "prettier": "^3.8.3"
   },
   "devDependencies": {
     "@types/node": "^25.9.1",
-    "dotenv": "^17.4.2"
+    "dotenv": "^17.4.2",
+    "esbuild": "^0.28.2"
   }
 }

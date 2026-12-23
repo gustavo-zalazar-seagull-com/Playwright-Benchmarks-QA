@@ -3,3 +3,5 @@ playwright-report/
 test-results/
 benchmark-results/
 .env
+dashboard-dist/
+.dashboard-archive/

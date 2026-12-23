@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Falabella | Daily Benchmarks</title>
+  <link rel="stylesheet" href="./assets/app.css">
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">F</span><span>Falabella <span class="brand-divider">/</span> <span class="muted">Quality Engineering</span></span></div>
+    <a class="icon-link" href="./summary.html">Daily summary</a>
+    <a class="icon-link" href="./source-workbook.xlsx" download title="Download original Excel workbook"><i data-lucide="file-spreadsheet"></i><span>Source workbook</span></a>
+  </header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">PERFORMANCE / DAILY METRICS</p><h1>Daily benchmarks</h1></div><p class="timezone"><i data-lucide="clock-3"></i> GMT-4</p></div>
+    <nav id="tabs" aria-label="Workbook sheets"></nav>
+    <div class="toolbar">
+      <div class="date-controls"><button id="previous" class="icon-button" title="Previous recorded day" aria-label="Previous recorded day"><i data-lucide="chevron-left"></i></button><label for="date">Date</label><select id="date" aria-label="Benchmark date"></select><button id="next" class="icon-button" title="Next recorded day" aria-label="Next recorded day"><i data-lucide="chevron-right"></i></button></div>
+      <label class="filter">Environment<select id="environment"><option value="All">All environments</option><option value="Prod">YT1 / Prod</option><option value="Sand">YTS1 / Sand</option><option value="QAT1">QAT1</option></select></label>
+      <div class="toolbar-actions"><button id="copy-table" title="Copy daily table for Excel"><i data-lucide="copy"></i>Copy table</button><button id="download-csv" title="Download this sheet's complete filtered history"><i data-lucide="download"></i>CSV history</button></div>
+    </div>
+    <div id="loading" role="status">Loading benchmark history...</div>
+    <section id="content" hidden>
+      <section class="comparison-section" aria-labelledby="comparison-title">
+        <div class="section-heading"><div><p class="eyebrow">DAY-BY-DAY COMPARISON</p><h2 id="comparison-title">Processing time by day</h2></div><div class="chart-actions"><button class="icon-button" data-copy-chart="comparison" title="Copy comparison chart" aria-label="Copy comparison chart"><i data-lucide="copy"></i></button><button class="icon-button" data-download-chart="comparison" title="Download comparison chart PNG" aria-label="Download comparison chart PNG"><i data-lucide="image-down"></i></button></div></div>
+        <div class="comparison-controls">
+          <label>From<input type="date" id="comparison-start" aria-label="Comparison start date"></label>
+          <label>To<input type="date" id="comparison-end" aria-label="Comparison end date"></label>
+          <label>Environment<select id="comparison-environment" aria-label="Comparison environment"><option value="Prod">YT1 / Prod</option><option value="Sand">YTS1 / Sand</option><option value="QAT1">QAT1</option></select></label>
+          <label>Metric<select id="comparison-metric" aria-label="Comparison metric"><option value="vizixSeconds">ViZix</option><option value="cubesSeconds">Cubes</option></select></label>
+          <span id="comparison-count" class="muted"></span>
+        </div>
+        <p id="comparison-message" role="status" hidden></p>
+        <div id="comparison-scroll" class="comparison-scroll" tabindex="0" role="region" aria-label="Day-by-day comparison chart"><div id="comparison-size" class="comparison-canvas"><canvas id="comparison-chart" role="img" aria-label="5k, 10k and 15k processing times grouped by date"></canvas></div></div>
+      </section>
+      <div class="summary" id="summary"></div>
+      <div class="charts">
+        <section class="chart-panel">
+          <div class="section-heading"><div><p class="eyebrow">DAILY COMPARISON</p><h2 id="daily-title">Processing time</h2></div><div class="chart-actions"><button class="icon-button" data-copy-chart="daily" title="Copy daily chart" aria-label="Copy daily chart"><i data-lucide="copy"></i></button><button class="icon-button" data-download-chart="daily" title="Download daily chart PNG" aria-label="Download daily chart PNG"><i data-lucide="image-down"></i></button></div></div>
+          <div class="chart-settings"><div class="segmented" aria-label="Processing metric"><button data-metric="vizixSeconds" aria-pressed="true">ViZix</button><button data-metric="cubesSeconds" aria-pressed="false">Cubes</button></div><span class="unit">Seconds</span></div>
+          <div class="canvas-container"><canvas id="daily-chart" role="img" aria-label="Daily processing durations by environment and item count"></canvas></div>
+        </section>
+        <section class="chart-panel">
+          <div class="section-heading"><div><p class="eyebrow">HISTORICAL TREND</p><h2 id="trend-title">Processing time</h2></div><div class="chart-actions"><button class="icon-button" data-copy-chart="trend" title="Copy trend chart" aria-label="Copy trend chart"><i data-lucide="copy"></i></button><button class="icon-button" data-download-chart="trend" title="Download trend chart PNG" aria-label="Download trend chart PNG"><i data-lucide="image-down"></i></button></div></div>
+          <div class="chart-settings"><label class="inline-label">Items<select id="workload"><option value="5000">5,000</option><option value="10000">10,000</option><option value="15000" selected>15,000</option></select></label><label class="inline-label">Period<select id="period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="all">All history</option></select></label></div>
+          <div class="canvas-container"><canvas id="trend-chart" role="img" aria-label="Historical processing durations by date"></canvas></div>
+        </section>
+      </div>
+      <section class="data-section"><div class="section-heading"><div><p class="eyebrow" id="sheet-name"></p><h2 id="block-title"></h2></div><span id="row-count" class="muted"></span></div><div class="table-scroll" tabindex="0" role="region" aria-label="Daily benchmark results"><table id="results"></table></div><p id="empty" hidden>No measurements recorded for this selection.</p></section>
+      <section class="data-section history-section" aria-labelledby="history-title">
+        <div class="section-heading"><div><p class="eyebrow">ALL RECORDED DATES</p><h2 id="history-title">Full history</h2></div><div class="history-actions"><button id="copy-history" title="Copy all filtered historical rows"><i data-lucide="copy"></i>Copy history</button><button id="history-csv" title="Download all filtered historical rows"><i data-lucide="download"></i>CSV</button></div></div>
+        <div class="table-scroll history-scroll" tabindex="0" role="region" aria-label="Full benchmark history"><table id="history-results"></table></div>
+        <div class="history-pagination"><span id="history-count" class="muted" aria-live="polite"></span><div><label for="history-size">Rows<select id="history-size"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="history-previous" class="icon-button" title="Previous history page" aria-label="Previous history page"><i data-lucide="chevron-left"></i></button><button id="history-next" class="icon-button" title="Next history page" aria-label="Next history page"><i data-lucide="chevron-right"></i></button></div></div>
+      </section>
+      <footer><span id="source-info"></span><span id="updated"></span></footer>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

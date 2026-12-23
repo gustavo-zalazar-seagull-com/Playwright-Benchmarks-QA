@@ -3,18 +3,14 @@ import { test, expect } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { extractFirstRowValueInRange } from './helpers/reportRows';
+import { benchmarkDate } from '../scripts/lib/benchmark-data.cjs';
 
 const BASE_URL = 'https://fala.vizix.cloud';
 const LOGIN_URL = `${BASE_URL}/console/#/login`;
 const REPORT_URL = `${BASE_URL}/console/#/app/analytics/report/execution/14599`;
 
 // Today's date in YYYY-MM-DD format (used for file names) and MM/DD/YYYY (used for date picker input)
-const _now = new Date();
-const TODAY = [
-  _now.getFullYear(),
-  String(_now.getMonth() + 1).padStart(2, '0'),
-  String(_now.getDate()).padStart(2, '0'),
-].join('-');
+const TODAY = benchmarkDate();
 
 /**
  * Converts a 24-hour HH:MM:SS time string to the picker format: MM/DD/YYYY HH:MM:SS AM/PM
@@ -22,9 +18,7 @@ const TODAY = [
  * @param {string} t  HH:MM:SS (24-hour)
  */
 const toPickerDateTime = (t) => {
-  const mm = String(_now.getMonth() + 1).padStart(2, '0');
-  const dd = String(_now.getDate()).padStart(2, '0');
-  const yyyy = _now.getFullYear();
+  const [yyyy, mm, dd] = TODAY.split('-');
   const [hStr, mStr, sStr] = t.split(':');
   let h = parseInt(hStr, 10);
   const suffix = h >= 12 ? 'PM' : 'AM';
@@ -122,7 +116,9 @@ test.describe('Falabella [QAT1] DailyMetrics Report', () => {
   });
 
   for (const { startTime, endTime, section, rangeIndex, rangeTotal } of ALL_RANGES) {
-  test(`[${section}] ${startTime} → ${endTime}`, async () => {
+  test(`[${section}] ${startTime} → ${endTime}`, {
+    annotation: { type: 'benchmark', description: JSON.stringify({ date: TODAY, environment: 'QAT1', process: section, items: [5000, 10000, 15000][rangeIndex], rangeStart: startTime, rangeEnd: endTime }) },
+  }, async () => {
     const page = sharedPage;
     test.setTimeout(300_000);
 
@@ -277,6 +273,7 @@ test.describe('Falabella [QAT1] DailyMetrics Report', () => {
       const sentinel = { rangeLabel, noData: true, startSend: '-', endVizix: '-', endCubes: '-', vizixTime: '-', cubesTime: '-' };
       if (section === 'Receiving') receivingResults.push(sentinel);
       else inventoryResults.push(sentinel);
+      await test.info().attach('benchmark-row', { body: JSON.stringify(sentinel), contentType: 'application/json' });
       progress(TOTAL_STEPS, 'No records to display — skipping range.');
       return;
     }
@@ -291,6 +288,7 @@ test.describe('Falabella [QAT1] DailyMetrics Report', () => {
       const sentinel = { rangeLabel, noData: true, startSend: '-', endVizix: '-', endCubes: '-', vizixTime: '-', cubesTime: '-' };
       if (section === 'Receiving') receivingResults.push(sentinel);
       else inventoryResults.push(sentinel);
+      await test.info().attach('benchmark-row', { body: JSON.stringify(sentinel), contentType: 'application/json' });
       progress(TOTAL_STEPS, 'No records to display — skipping range.');
       return;
     }
@@ -363,6 +361,7 @@ test.describe('Falabella [QAT1] DailyMetrics Report', () => {
     };
     if (section === 'Receiving') receivingResults.push(rowData);
     else inventoryResults.push(rowData);
+    await test.info().attach('benchmark-row', { body: JSON.stringify(rowData), contentType: 'application/json' });
   });
   } // end for ALL_RANGES
 

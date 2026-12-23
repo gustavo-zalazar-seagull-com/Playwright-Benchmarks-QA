@@ -3,24 +3,16 @@ import { test, expect } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { extractFirstRowValueInRange } from './helpers/reportRows';
+import { benchmarkDate } from '../scripts/lib/benchmark-data.cjs';
 
 const BASE_URL = 'https://falabella.ytem.io';
 const LOGIN_URL = `${BASE_URL}/console/#/login`;
 const REPORT_URL = `${BASE_URL}/console/#/app/analytics/report/execution/19376`;
 
 // Today's date in YYYY-MM-DD format (used for file names) and MM/DD/YYYY (used for date picker input)
-const _now = new Date();
-const TODAY = [
-  _now.getFullYear(),
-  String(_now.getMonth() + 1).padStart(2, '0'),
-  String(_now.getDate()).padStart(2, '0'),
-].join('-');
+const TODAY = benchmarkDate();
 // MM/DD/YYYY format expected by the report date picker
-const TODAY_MDY = [
-  String(_now.getMonth() + 1).padStart(2, '0'),
-  String(_now.getDate()).padStart(2, '0'),
-  _now.getFullYear(),
-].join('/');
+const TODAY_MDY = `${TODAY.slice(5, 7)}/${TODAY.slice(8, 10)}/${TODAY.slice(0, 4)}`;
 
 // Time ranges per section — add or adjust entries here
 const RECEIVING_RANGES = [
@@ -116,7 +108,9 @@ test.describe('Falabella [QA]DailyMetrics Report', () => {
   });
 
   for (const { startTime, endTime, section, rangeIndex, rangeTotal } of ALL_RANGES) {
-  test(`[${section}] ${startTime} → ${endTime}`, async () => {
+  test(`[${section}] ${startTime} → ${endTime}`, {
+    annotation: { type: 'benchmark', description: JSON.stringify({ date: TODAY, environment: 'Prod', process: section, items: [5000, 10000, 15000][rangeIndex], rangeStart: startTime, rangeEnd: endTime }) },
+  }, async () => {
     const page = sharedPage;
     test.setTimeout(300_000);
 
@@ -255,6 +249,7 @@ test.describe('Falabella [QA]DailyMetrics Report', () => {
       const sentinel = { rangeLabel, noData: true, startSend: '-', endVizix: '-', endCubes: '-', vizixTime: '-', cubesTime: '-' };
       if (section === 'Receiving') receivingResults.push(sentinel);
       else inventoryResults.push(sentinel);
+      await test.info().attach('benchmark-row', { body: JSON.stringify(sentinel), contentType: 'application/json' });
       progress(TOTAL_STEPS, 'No records to display — skipping range.');
       return;
     }
@@ -269,6 +264,7 @@ test.describe('Falabella [QA]DailyMetrics Report', () => {
       const sentinel = { rangeLabel, noData: true, startSend: '-', endVizix: '-', endCubes: '-', vizixTime: '-', cubesTime: '-' };
       if (section === 'Receiving') receivingResults.push(sentinel);
       else inventoryResults.push(sentinel);
+      await test.info().attach('benchmark-row', { body: JSON.stringify(sentinel), contentType: 'application/json' });
       progress(TOTAL_STEPS, 'No records to display — skipping range.');
       return;
     }
@@ -342,6 +338,7 @@ test.describe('Falabella [QA]DailyMetrics Report', () => {
     };
     if (section === 'Receiving') receivingResults.push(rowData);
     else inventoryResults.push(rowData);
+    await test.info().attach('benchmark-row', { body: JSON.stringify(rowData), contentType: 'application/json' });
   });
   } // end for ALL_RANGES
 

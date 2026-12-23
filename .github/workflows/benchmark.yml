@@ -79,6 +79,15 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/qat1
         run: npx playwright test tests/falabellaBenchmarksQAT1.js
 
+      - name: Upload structured benchmark data
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: benchmark-data
+          path: benchmark-results/data/*.json
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Upload Playwright HTML report
         if: always()
         uses: actions/upload-artifact@v6
