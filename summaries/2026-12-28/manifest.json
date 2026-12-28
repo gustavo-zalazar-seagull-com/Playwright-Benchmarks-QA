@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-28",
-  "capturedAt": "2026-12-28T11:13:22.675Z",
+  "capturedAt": "2026-12-28T20:29:45.703Z",
   "images": [
     {
       "name": "Inventory",
       "filename": "inventory-2026-12-28.png",
       "width": 1440,
       "height": 1305,
-      "sha256": "631e6eb3e1424d0fc3796930cb00d6c129717f251a9ac90447f7f025cd3b6647"
+      "sha256": "64ab37c487ba6d3a0ead8404a45cbf67b651f5fb817cdb6f591535f3d03a6b3f"
     },
     {
       "name": "Receiving",
