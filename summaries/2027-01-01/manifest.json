@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "date": "2027-01-01",
+  "capturedAt": "2027-01-01T17:51:34.134Z",
+  "images": [
+    {
+      "name": "Inventory",
+      "filename": "inventory-2027-01-01.png",
+      "width": 1440,
+      "height": 1305,
+      "sha256": "dc74a384d5fa67c78afde05b23946d28548ff47b40cfc2b20a6028f07c4346fd"
+    },
+    {
+      "name": "Receiving",
+      "filename": "receiving-2027-01-01.png",
+      "width": 1440,
+      "height": 1305,
+      "sha256": "be7524aec8eab1e573e298d1f09753fbf87b31e6044f8a437287b0abe331bb81"
+    }
+  ]
+}
